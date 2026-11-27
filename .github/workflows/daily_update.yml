@@ -1,17 +1,13 @@
 name: Daily gold dashboard update
 
-
 on:
   workflow_dispatch:
   schedule:
     # 16:30 Asia/Shanghai on weekdays, after the normal SHFE close window.
-    - cron: "30 8 * * 1-5"→ Runs at 08:30, Monday through Friday
-
-
+    - cron: "30 8 * * 1-5"
 
 permissions:
   contents: write
-
 
 jobs:
   update:
@@ -20,26 +16,30 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
-
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-
       - name: Install market data clients
         run: pip install --disable-pip-version-check -r requirements.txt
-
 
       - name: Fetch official market data
         env:
           SGE_IV_URL: https://www.sge.com.cn/sjzx/goldoptionsqxcx
         run: python fetch_market_data.py
 
-
       - name: Fetch data and calculate metrics
         run: python src/update.py --input data/incoming.csv
 
-
       - name: Commit generated dashboard data
         run: |
+          git config user.name "gold-dashboard-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/incoming.csv data/gold_iv_history.csv data/latest.json
+          if git diff --cached --quiet; then
+            echo "No data changes"
+          else
+            git commit -m "Update gold volatility data"
+            git push
+          fi
