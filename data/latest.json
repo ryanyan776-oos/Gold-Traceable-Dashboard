@@ -1,17 +1,17 @@
 {
-  "generated_at": "2026-11-26T17:47:52.193161+00:00",
-  "source": "data/sample_gold_iv.csv",
+  "generated_at": "2026-11-27T20:57:10.991109+00:00",
+  "source": "data/incoming.csv",
   "latest": {
-    "date": "2026-11-24",
-    "spot": 1025.4,
-    "shfe_iv": 24.25,
+    "date": "2026-11-27",
+    "spot": 775.330898,
+    "shfe_iv": 33.486436,
     "sge_iv": 25.05,
-    "hv20": 10.87,
-    "iv_percentile": 16.67,
-    "iv_rank": 0.0,
-    "shfe_iv_change_5d": -0.9,
-    "sge_iv_change_5d": -0.75,
-    "signal": "Watch buy"
+    "hv20": 128.53,
+    "iv_percentile": 100.0,
+    "iv_rank": 100.0,
+    "shfe_iv_change_5d": 8.54,
+    "sge_iv_change_5d": -0.2,
+    "signal": "Risk alert"
   },
   "rows": [
     {
@@ -157,6 +157,18 @@
       "shfe_iv_change_5d": -0.9,
       "sge_iv_change_5d": -0.75,
       "signal": "Watch buy"
+    },
+    {
+      "date": "2026-11-27",
+      "spot": 775.330898,
+      "shfe_iv": 33.486436,
+      "sge_iv": 25.05,
+      "hv20": 128.53,
+      "iv_percentile": 100.0,
+      "iv_rank": 100.0,
+      "shfe_iv_change_5d": 8.54,
+      "sge_iv_change_5d": -0.2,
+      "signal": "Risk alert"
     }
   ]
 }
