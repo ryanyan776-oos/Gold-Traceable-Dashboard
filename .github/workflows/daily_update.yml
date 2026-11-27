@@ -27,7 +27,7 @@ jobs:
       - name: Fetch official market data
         env:
           SGE_IV_URL: https://www.sge.com.cn/h5_sjzx/goldoptionsqxcx
-        run: python src/fetch_market_data.py
+        run: python fetch_market_data.py
 
       - name: Fetch data and calculate metrics
         run: python src/update.py --input data/incoming.csv
