@@ -4,7 +4,9 @@
 from __future__ import annotations
 
 import argparse
+from io import StringIO
 import os
+import sys
 from datetime import datetime
 from pathlib import Path
 
@@ -15,7 +17,7 @@ import requests
 
 ROOT = Path(__file__).resolve().parent
 OUTPUT = ROOT / "data" / "incoming.csv"
-SGE_IV_URL = os.getenv("SGE_IV_URL", "https://www.sge.com.cn/h5_sjzx/goldoptionsqxcx")
+SGE_IV_URL = os.getenv("SGE_IV_URL", "https://www.sge.com.cn/sjzx/goldoptionsqxcx")
 
 
 def find_column(frame: pd.DataFrame, candidates: tuple[str, ...]) -> str | None:
@@ -75,21 +77,45 @@ def fetch_shfe(date: str) -> tuple[float, float]:
 
 
 def fetch_sge_iv() -> float:
-    response = requests.get(SGE_IV_URL, headers={"User-Agent": "gold-traceable-dashboard/1.0"}, timeout=30)
-    response.raise_for_status()
-    tables = pd.read_html(response.text)
-    for table in tables:
-        term_column = find_column(table, ("期限", "term"))
-        atmf_column = find_column(table, ("ATMF",))
-        if not term_column or not atmf_column:
-            continue
-        one_month = table[table[term_column].astype(str).str.upper().str.contains("1M", na=False)].copy()
-        if one_month.empty:
-            continue
-        values = as_number(one_month[atmf_column]).dropna()
-        if not values.empty:
-            return round(float(values.iloc[0]), 6)
-    raise RuntimeError("No 1M ATMF row found on the SGE IV curve page")
+    urls = [SGE_IV_URL]
+    for fallback_url in (
+        "https://www.sge.com.cn/sjzx/goldoptionsqxcx",
+        "https://www.sge.com.cn/h5_sjzx/goldoptionsqxcx",
+    ):
+        if fallback_url not in urls:
+            urls.append(fallback_url)
+    errors: list[str] = []
+    for url in urls:
+        try:
+            response = requests.get(url, headers={"User-Agent": "gold-traceable-dashboard/1.0"}, timeout=30)
+            response.raise_for_status()
+            tables = pd.read_html(StringIO(response.text))
+            for table in tables:
+                term_column = find_column(table, ("期限", "term"))
+                atmf_column = find_column(table, ("ATMF",))
+                if not term_column or not atmf_column:
+                    continue
+                one_month = table[table[term_column].astype(str).str.upper().str.contains("1M", na=False)].copy()
+                if one_month.empty:
+                    continue
+                values = as_number(one_month[atmf_column]).dropna()
+                if not values.empty:
+                    return round(float(values.iloc[0]), 6)
+            errors.append(f"{url}: no 1M ATMF row")
+        except Exception as exc:  # noqa: BLE001
+            errors.append(f"{url}: {exc}")
+
+    history_path = ROOT / "data" / "gold_iv_history.csv"
+    if history_path.exists():
+        history = pd.read_csv(history_path)
+        iv_column = find_column(history, ("sge_iv", "sge 1m iv", "iv_sge"))
+        if iv_column:
+            values = as_number(history[iv_column]).dropna()
+            if not values.empty:
+                fallback = round(float(values.iloc[-1]), 6)
+                print(f"Warning: SGE IV endpoint unavailable; using previous SGE IV {fallback:.4f}. Details: {'; '.join(errors)}", file=sys.stderr)
+                return fallback
+    raise RuntimeError(f"Unable to obtain SGE 1M ATMF IV. Details: {'; '.join(errors)}")
 
 
 def main() -> int:
