@@ -36,7 +36,7 @@ def fetch_shfe(date: str) -> tuple[float, float]:
     if daily_fetcher is None:
         raise RuntimeError("Installed AKShare does not provide a SHFE daily-data interface")
     daily = daily_fetcher(date=date)
-    contract_column = find_column(daily, ("合约代码", "合约", "contract"))
+    contract_column = find_column(daily, ("合约代码", "合约", "contract", "symbol"))
     settle_column = find_column(daily, ("结算价", "settle"))
     volume_column = find_column(daily, ("成交量", "volume"))
     if not contract_column or not settle_column:
