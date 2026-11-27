@@ -1,0 +1,162 @@
+{
+  "generated_at": "2026-11-26T17:47:52.193161+00:00",
+  "source": "data/sample_gold_iv.csv",
+  "latest": {
+    "date": "2026-11-24",
+    "spot": 1025.4,
+    "shfe_iv": 24.25,
+    "sge_iv": 25.05,
+    "hv20": 10.87,
+    "iv_percentile": 16.67,
+    "iv_rank": 0.0,
+    "shfe_iv_change_5d": -0.9,
+    "sge_iv_change_5d": -0.75,
+    "signal": "Watch buy"
+  },
+  "rows": [
+    {
+      "date": "2026-08-08",
+      "spot": 974.2,
+      "shfe_iv": 27.55,
+      "sge_iv": 27.6,
+      "hv20": 22.21,
+      "iv_percentile": 100.0,
+      "iv_rank": 50.0,
+      "shfe_iv_change_5d": null,
+      "sge_iv_change_5d": null,
+      "signal": "Neutral"
+    },
+    {
+      "date": "2026-08-17",
+      "spot": 968.4,
+      "shfe_iv": 28.1,
+      "sge_iv": 27.2,
+      "hv20": 22.65,
+      "iv_percentile": 100.0,
+      "iv_rank": 100.0,
+      "shfe_iv_change_5d": null,
+      "sge_iv_change_5d": null,
+      "signal": "Neutral"
+    },
+    {
+      "date": "2026-09-01",
+      "spot": 981.7,
+      "shfe_iv": 26.8,
+      "sge_iv": 26.9,
+      "hv20": 16.71,
+      "iv_percentile": 33.33,
+      "iv_rank": 0.0,
+      "shfe_iv_change_5d": null,
+      "sge_iv_change_5d": null,
+      "signal": "Neutral"
+    },
+    {
+      "date": "2026-09-15",
+      "spot": 989.3,
+      "shfe_iv": 26.15,
+      "sge_iv": 26.45,
+      "hv20": 15.37,
+      "iv_percentile": 25.0,
+      "iv_rank": 0.0,
+      "shfe_iv_change_5d": null,
+      "sge_iv_change_5d": null,
+      "signal": "Neutral"
+    },
+    {
+      "date": "2026-10-01",
+      "spot": 1001.2,
+      "shfe_iv": 25.7,
+      "sge_iv": 25.9,
+      "hv20": 16.35,
+      "iv_percentile": 20.0,
+      "iv_rank": 0.0,
+      "shfe_iv_change_5d": null,
+      "sge_iv_change_5d": null,
+      "signal": "Watch buy"
+    },
+    {
+      "date": "2026-10-08",
+      "spot": 1004.8,
+      "shfe_iv": 25.4,
+      "sge_iv": 25.65,
+      "hv20": 14.84,
+      "iv_percentile": 16.67,
+      "iv_rank": 0.0,
+      "shfe_iv_change_5d": -2.15,
+      "sge_iv_change_5d": -1.95,
+      "signal": "Watch buy"
+    },
+    {
+      "date": "2026-10-15",
+      "spot": 1010.4,
+      "shfe_iv": 25.15,
+      "sge_iv": 25.8,
+      "hv20": 14.02,
+      "iv_percentile": 14.29,
+      "iv_rank": 0.0,
+      "shfe_iv_change_5d": -2.95,
+      "sge_iv_change_5d": -1.4,
+      "signal": "Watch buy"
+    },
+    {
+      "date": "2026-10-22",
+      "spot": 1012.1,
+      "shfe_iv": 24.95,
+      "sge_iv": 25.25,
+      "hv20": 13.02,
+      "iv_percentile": 12.5,
+      "iv_rank": 0.0,
+      "shfe_iv_change_5d": -1.85,
+      "sge_iv_change_5d": -1.65,
+      "signal": "Watch buy"
+    },
+    {
+      "date": "2026-10-30",
+      "spot": 1016.7,
+      "shfe_iv": 24.25,
+      "sge_iv": 25.1,
+      "hv20": 12.44,
+      "iv_percentile": 11.11,
+      "iv_rank": 0.0,
+      "shfe_iv_change_5d": -1.9,
+      "sge_iv_change_5d": -1.35,
+      "signal": "Watch buy"
+    },
+    {
+      "date": "2026-11-08",
+      "spot": 1019.3,
+      "shfe_iv": 24.7,
+      "sge_iv": 25.55,
+      "hv20": 11.81,
+      "iv_percentile": 20.0,
+      "iv_rank": 11.69,
+      "shfe_iv_change_5d": -1.0,
+      "sge_iv_change_5d": -0.35,
+      "signal": "Watch buy"
+    },
+    {
+      "date": "2026-11-16",
+      "spot": 1022.1,
+      "shfe_iv": 24.55,
+      "sge_iv": 25.2,
+      "hv20": 11.29,
+      "iv_percentile": 18.18,
+      "iv_rank": 7.79,
+      "shfe_iv_change_5d": -0.85,
+      "sge_iv_change_5d": -0.45,
+      "signal": "Watch buy"
+    },
+    {
+      "date": "2026-11-24",
+      "spot": 1025.4,
+      "shfe_iv": 24.25,
+      "sge_iv": 25.05,
+      "hv20": 10.87,
+      "iv_percentile": 16.67,
+      "iv_rank": 0.0,
+      "shfe_iv_change_5d": -0.9,
+      "sge_iv_change_5d": -0.75,
+      "signal": "Watch buy"
+    }
+  ]
+}

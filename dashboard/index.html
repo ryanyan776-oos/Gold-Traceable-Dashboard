@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Gold Traceable Dashboard · 黄金隐含波动率与交易研究监控" />
+  <title>Gold Traceable Dashboard</title>
+  <style>
+    :root {
+      --bg: #0b111a;
+      --panel: #111a26;
+      --panel-2: #162231;
+      --line: #243448;
+      --text: #edf2f7;
+      --muted: #8c9bae;
+      --gold: #e6b95c;
+      --gold-soft: #f7d994;
+      --teal: #63d3c6;
+      --blue: #79a8ff;
+      --red: #f18484;
+      --green: #86d9a4;
+      --shadow: 0 18px 45px rgba(0, 0, 0, .22);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--text);
+      background: var(--bg);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: radial-gradient(circle at 72% -8%, #1d2c42 0, transparent 36%), var(--bg); }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    button:focus-visible, input:focus-visible, label:focus-within { outline: 2px solid var(--gold-soft); outline-offset: 3px; }
+    .shell { display: grid; grid-template-columns: 240px minmax(0, 1fr); min-height: 100vh; }
+    .sidebar { border-right: 1px solid var(--line); padding: 28px 18px; background: rgba(11, 17, 26, .88); }
+    .brand { display: flex; align-items: center; gap: 11px; padding: 0 10px 32px; }
+    .brand-mark { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; color: #17130a; background: linear-gradient(135deg, var(--gold-soft), var(--gold)); font-weight: 800; }
+    .brand strong { display: block; letter-spacing: -.02em; font-size: 14px; }
+    .brand span { display: block; color: var(--muted); font-size: 11px; margin-top: 3px; }
+    .nav-label { color: #637286; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; padding: 0 12px 10px; }
+    .nav { display: grid; gap: 5px; }
+    .nav button { display: flex; align-items: center; gap: 11px; border: 1px solid transparent; border-radius: 10px; color: var(--muted); background: transparent; padding: 11px 12px; text-align: left; }
+    .nav button:hover, .nav button.active { color: var(--text); background: var(--panel-2); border-color: var(--line); }
+    .nav button.active { box-shadow: inset 3px 0 0 var(--gold); }
+    .nav-icon { width: 18px; text-align: center; color: currentColor; }
+    .sidebar-note { margin: 34px 8px 0; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: linear-gradient(145deg, rgba(230,185,92,.11), rgba(17,26,38,.7)); }
+    .sidebar-note small { display: block; color: var(--muted); line-height: 1.5; }
+    .sidebar-note strong { display: block; margin-bottom: 6px; font-size: 12px; }
+    main { min-width: 0; padding: 30px clamp(20px, 4vw, 54px) 50px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 34px; }
+    .eyebrow { color: var(--gold); font-size: 11px; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; }
+    h1 { font-size: clamp(26px, 3.2vw, 38px); letter-spacing: -.045em; margin: 8px 0 7px; }
+    .subtitle { color: var(--muted); font-size: 13px; margin: 0; }
+    .actions { display: flex; align-items: center; gap: 9px; }
+    .button { border: 1px solid var(--line); border-radius: 9px; padding: 9px 13px; color: var(--text); background: var(--panel); font-size: 12px; }
+    .button:hover { border-color: #43617f; background: var(--panel-2); }
+    .button.primary { border-color: #c89b45; color: #1b160c; background: linear-gradient(135deg, var(--gold-soft), var(--gold)); font-weight: 750; }
+    .button.primary:hover { filter: brightness(1.05); }
+    .button input { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+    .status-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin: -18px 0 18px; padding: 10px 13px; border: 1px solid var(--line); border-radius: 10px; color: var(--muted); background: rgba(17, 26, 38, .76); font-size: 11px; }
+    .status-item { display: inline-flex; align-items: center; gap: 7px; }
+    .status-item + .status-item { padding-left: 18px; border-left: 1px solid var(--line); }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 3px rgba(230,185,92,.12); }
+    .status-dot.live { background: var(--green); box-shadow: 0 0 0 3px rgba(134,217,164,.12); }
+    .status-dot.error { background: var(--red); box-shadow: 0 0 0 3px rgba(241,132,132,.12); }
+    .status-value { color: var(--text); }
+    .grid { display: grid; gap: 16px; }
+    .kpis { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .card { border: 1px solid var(--line); border-radius: 14px; background: linear-gradient(145deg, rgba(22,34,49,.95), rgba(17,26,38,.95)); box-shadow: var(--shadow); }
+    .kpi { padding: 17px 17px 15px; min-height: 126px; }
+    .kpi-label { display: flex; justify-content: space-between; color: var(--muted); font-size: 11px; }
+    .kpi-value { margin: 14px 0 8px; font-size: 25px; letter-spacing: -.035em; font-weight: 700; }
+    .kpi-foot { display: flex; gap: 7px; align-items: center; font-size: 11px; }
+    .positive { color: var(--green); }
+    .negative { color: var(--red); }
+    .neutral { color: var(--gold-soft); }
+    .content-grid { grid-template-columns: minmax(0, 1.65fr) minmax(290px, .75fr); margin-top: 16px; }
+    .chart-card { padding: 20px 21px 17px; }
+    .card-head { display: flex; justify-content: space-between; gap: 15px; align-items: flex-start; }
+    .card-title { margin: 0; font-size: 15px; letter-spacing: -.02em; }
+    .card-subtitle { color: var(--muted); margin: 5px 0 0; font-size: 11px; }
+    .tabs, .ranges { display: flex; gap: 4px; padding: 3px; border-radius: 9px; background: #0e1723; border: 1px solid var(--line); }
+    .tabs button, .ranges button { border: 0; color: var(--muted); padding: 6px 9px; border-radius: 6px; background: transparent; font-size: 11px; }
+    .tabs button.active, .ranges button.active { color: var(--text); background: #24364b; }
+    .chart-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 20px; }
+    .legend { display: flex; gap: 14px; color: var(--muted); font-size: 11px; }
+    .legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; }
+    .chart-wrap { margin-top: 10px; height: 285px; position: relative; }
+    .chart-wrap svg { width: 100%; height: 100%; overflow: visible; }
+    .grid-line { stroke: #27394d; stroke-width: 1; stroke-dasharray: 3 5; }
+    .axis-label { fill: #6d7e92; font-size: 10px; }
+    .chart-line { fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+    .chart-area { opacity: .14; }
+    .chart-dot { stroke: var(--panel); stroke-width: 2; }
+    .signal-card { padding: 20px; }
+    .regime { margin: 21px 0 18px; padding: 16px; border-radius: 12px; border: 1px solid rgba(230,185,92,.35); background: rgba(230,185,92,.08); }
+    .regime-top { display: flex; justify-content: space-between; align-items: center; }
+    .regime strong { font-size: 18px; }
+    .regime p { margin: 8px 0 0; color: var(--muted); font-size: 11px; line-height: 1.6; }
+    .pill { display: inline-flex; align-items: center; gap: 5px; border-radius: 99px; padding: 5px 8px; font-size: 10px; font-weight: 700; }
+    .pill.green { color: var(--green); background: rgba(134,217,164,.1); }
+    .pill.gold { color: var(--gold-soft); background: rgba(230,185,92,.12); }
+    .pill.red { color: var(--red); background: rgba(241,132,132,.1); }
+    .signal-list { display: grid; gap: 12px; }
+    .signal-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid rgba(36,52,72,.75); }
+    .signal-row:last-child { border-bottom: 0; padding-bottom: 0; }
+    .signal-name { font-size: 12px; }
+    .signal-meta { color: var(--muted); font-size: 10px; margin-top: 3px; }
+    .rule-note { margin-top: 18px; padding-top: 14px; border-top: 1px solid rgba(36,52,72,.75); color: var(--muted); font-size: 10px; line-height: 1.55; }
+    .rule-note strong { color: var(--text); font-size: 11px; }
+    .lower-grid { grid-template-columns: minmax(0, 1.65fr) minmax(290px, .75fr); margin-top: 16px; }
+    .table-card, .method-card { padding: 20px; }
+    .table-scroll { overflow-x: auto; margin-top: 17px; }
+    table { border-collapse: collapse; width: 100%; min-width: 650px; font-size: 11px; }
+    th { color: #718196; font-size: 10px; font-weight: 600; text-align: left; padding: 0 10px 11px; }
+    td { border-top: 1px solid rgba(36,52,72,.75); padding: 12px 10px; color: #dce4ec; }
+    td:first-child, th:first-child { padding-left: 0; }
+    .method-list { display: grid; gap: 15px; margin-top: 19px; }
+    .method-item { display: grid; grid-template-columns: 28px 1fr; gap: 10px; align-items: start; }
+    .method-num { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 8px; color: #1c160b; background: var(--gold); font-size: 11px; font-weight: 800; }
+    .method-item strong { font-size: 12px; }
+    .method-item p { color: var(--muted); font-size: 11px; line-height: 1.5; margin: 4px 0 0; }
+    .footnote { color: #6d7e92; font-size: 10px; line-height: 1.5; margin-top: 18px; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+    .toast { position: fixed; right: 25px; bottom: 24px; border: 1px solid #38526e; background: #17283a; color: var(--text); border-radius: 10px; padding: 11px 14px; box-shadow: var(--shadow); font-size: 12px; opacity: 0; transform: translateY(10px); pointer-events: none; transition: .2s ease; }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    @media (max-width: 1180px) { .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 900px) { .shell { grid-template-columns: 1fr; } .sidebar { border-right: 0; border-bottom: 1px solid var(--line); padding: 16px; } .brand { padding-bottom: 18px; } .nav { grid-template-columns: repeat(4, 1fr); } .nav-label, .sidebar-note { display: none; } main { padding-top: 22px; } .content-grid, .lower-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 620px) { .topbar { align-items: flex-start; flex-direction: column; } .actions { width: 100%; } .actions .button { flex: 1; } .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .kpi { min-height: 112px; } .kpi-value { font-size: 21px; } .nav button { justify-content: center; min-height: 44px; padding: 10px 5px; } .nav button span:last-child { display: none; } .card-head, .chart-toolbar { flex-direction: column; } }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark">G</div><div><strong>Gold Traceable</strong><span>Market research console</span></div></div>
+      <div class="nav-label">Workspace</div>
+      <nav class="nav" aria-label="主导航">
+        <button class="active" data-section="overview" aria-current="page"><span class="nav-icon" aria-hidden="true">◈</span><span>Overview</span></button>
+        <button data-section="volatility"><span class="nav-icon" aria-hidden="true">∿</span><span>Volatility</span></button>
+        <button data-section="signals"><span class="nav-icon" aria-hidden="true">⌁</span><span>Signals</span></button>
+        <button data-section="data"><span class="nav-icon" aria-hidden="true">▤</span><span>Data</span></button>
+      </nav>
+      <div class="sidebar-note"><strong>Local snapshot</strong><small>Embedded sample data is active. Import a CSV to replace it and keep the latest view in this browser.</small></div>
+    </aside>
+
+    <main>
+      <header class="topbar">
+        <div><div class="eyebrow">Daily research brief · 25 Nov 2026</div><h1>Gold IV monitor</h1><p class="subtitle">SHFE and SGE volatility, price context and signal health in one view.</p></div>
+        <div class="actions"><label class="button primary" for="csv-input">Import CSV<input id="csv-input" type="file" accept=".csv,text/csv" /></label><button class="button" id="export-btn" type="button">Export snapshot</button></div>
+      </header>
+      <div class="status-bar" role="status" aria-live="polite" aria-label="数据健康状态"><span class="status-item"><i class="status-dot" id="data-status-dot" aria-hidden="true"></i><span id="data-health-pill" class="status-value">Sample data</span></span><span class="status-item">Latest observation <strong class="status-value" id="data-latest-date">2026-11-24</strong></span><span class="status-item">Last refresh <strong class="status-value" id="data-refresh-time">Embedded snapshot</strong></span><span class="status-item">Source <strong class="status-value" id="data-source">Local sample</strong></span><span class="status-item">Next run <strong class="status-value" id="data-next-run">Configure GitHub Actions</strong></span></div>
+
+      <section class="grid kpis" aria-label="关键指标">
+        <article class="card kpi"><div class="kpi-label"><span>SHFE 30D IV</span><span>SHFE</span></div><div class="kpi-value" id="kpi-shfe-iv">24.25%</div><div class="kpi-foot"><span class="neutral" id="kpi-shfe-change">−0.90pp</span><span style="color:var(--muted)">5D change</span></div></article>
+        <article class="card kpi"><div class="kpi-label"><span>IV percentile</span><span>1Y</span></div><div class="kpi-value" id="kpi-percentile">12.55</div><div class="kpi-foot"><span class="positive">Low regime</span><span style="color:var(--muted)">of history</span></div></article>
+        <article class="card kpi"><div class="kpi-label"><span>SGE 1M IV</span><span>SGE</span></div><div class="kpi-value" id="kpi-sge-iv">25.05%</div><div class="kpi-foot"><span class="negative" id="kpi-sge-change">−0.75pp</span><span style="color:var(--muted)">5D change</span></div></article>
+        <article class="card kpi"><div class="kpi-label"><span>HV20</span><span>Gold</span></div><div class="kpi-value" id="kpi-hv20">18.72%</div><div class="kpi-foot"><span class="positive" id="kpi-hv-change">−0.42pp</span><span style="color:var(--muted)">5D change</span></div></article>
+        <article class="card kpi"><div class="kpi-label"><span>Spot reference</span><span>RMB/g</span></div><div class="kpi-value" id="kpi-spot">1,025.40</div><div class="kpi-foot"><span class="positive" id="kpi-spot-change">+0.32%</span><span style="color:var(--muted)">1D change</span></div></article>
+      </section>
+
+      <section class="grid content-grid">
+        <article class="card chart-card" id="volatility-card">
+          <div class="card-head"><div><h2 class="card-title">Volatility dashboard</h2><p class="card-subtitle">Daily close · normalized for cross-market comparison</p></div><div class="tabs" role="tablist" aria-label="图表类型"><button class="active" type="button" role="tab" aria-selected="true" data-chart="volatility">Volatility</button><button type="button" role="tab" aria-selected="false" data-chart="price">Price</button><button type="button" role="tab" aria-selected="false" data-chart="term">Term structure</button></div></div>
+          <div class="chart-toolbar"><div class="legend" id="legend"><span><i aria-hidden="true" style="background:var(--gold)"></i>SHFE 30D IV</span><span><i aria-hidden="true" style="background:var(--teal)"></i>SGE 1M IV</span></div><div class="ranges" role="group" aria-label="时间范围"><button type="button" aria-pressed="false" data-range="1M">1M</button><button class="active" type="button" aria-pressed="true" data-range="3M">3M</button><button type="button" aria-pressed="false" data-range="1Y">1Y</button><button type="button" aria-pressed="false" data-range="ALL">All</button></div></div>
+          <div class="chart-wrap" id="chart-wrap" role="img" aria-label="波动率趋势图"></div>
+        </article>
+        <aside class="card signal-card" id="signals-card">
+          <div class="card-head"><div><h2 class="card-title">Signal stack</h2><p class="card-subtitle">Rule-based monitor output</p></div><span class="pill gold">3 checks</span></div>
+          <div class="regime"><div class="regime-top"><strong id="regime-label">Observe</strong><span class="pill gold" id="regime-pill">Balanced</span></div><p id="regime-copy">SHFE IV is near the lower historical band while SGE IV has firmed. Wait for confirmation before increasing risk.</p></div>
+          <div class="signal-list"><div class="signal-row"><div><div class="signal-name">IV percentile</div><div class="signal-meta" id="signal-percentile">12.55 · lower quartile</div></div><span class="pill green" id="signal-percentile-pill">Watch buy</span></div><div class="signal-row"><div><div class="signal-name">Cross-market spread</div><div class="signal-meta" id="signal-term">SGE 1M − SHFE 30D: +0.80pp</div></div><span class="pill gold" id="signal-term-pill">Neutral</span></div><div class="signal-row"><div><div class="signal-name">5D IV impulse</div><div class="signal-meta" id="signal-impulse">SGE −0.75pp · SHFE −0.90pp</div></div><span class="pill gold" id="signal-impulse-pill">Calm</span></div></div>
+          <div class="rule-note"><strong>Rule set</strong><br />Risk alert at 3pp 5D IV expansion. Watch buy below 20 IV percentile. Reduce above 80 percentile with a falling SGE impulse.</div>
+        </aside>
+      </section>
+
+      <section class="grid lower-grid">
+        <article class="card table-card" id="data-card"><div class="card-head"><div><h2 class="card-title">Recent observations</h2><p class="card-subtitle" id="data-status">12 rows · embedded sample snapshot</p></div><span class="pill gold" id="data-health-pill-table">Sample data</span></div><div class="table-scroll"><table><caption class="sr-only">Recent gold volatility observations</caption><thead><tr><th scope="col">Date</th><th scope="col">Spot</th><th scope="col">SHFE IV</th><th scope="col">SGE IV</th><th scope="col">HV20</th><th scope="col">Signal</th></tr></thead><tbody id="data-table"></tbody></table></div><p class="footnote">Import a validated daily CSV or deploy the scheduled workflow before using these values for trading decisions.</p></article>
+        <article class="card method-card"><div class="card-head"><div><h2 class="card-title">Method notes</h2><p class="card-subtitle">Traceable by construction</p></div></div><div class="method-list"><div class="method-item"><div class="method-num">01</div><div><strong>Separate venues</strong><p>SHFE and SGE series stay independent to avoid false synchronous signals.</p></div></div><div class="method-item"><div class="method-num">02</div><div><strong>No IV interpolation</strong><p>Missing observations remain missing until a source-backed value is available.</p></div></div><div class="method-item"><div class="method-num">03</div><div><strong>Signal history</strong><p>Every signal keeps its date, trigger and follow-up return fields for later review.</p></div></div></div></article>
+      </section>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+
+  <script>
+    const sampleData = [
+      {date:'2026-08-08', spot:974.20, shfe:27.55, sge:27.60, hv20:22.21, signal:'Neutral'},
+      {date:'2026-08-17', spot:968.40, shfe:28.10, sge:27.20, hv20:22.65, signal:'Neutral'},
+      {date:'2026-09-01', spot:981.70, shfe:26.80, sge:26.90, hv20:21.52, signal:'Watch buy'},
+      {date:'2026-09-15', spot:989.30, shfe:26.15, sge:26.45, hv20:21.08, signal:'Watch buy'},
+      {date:'2026-10-01', spot:1001.20, shfe:25.70, sge:25.90, hv20:20.45, signal:'Neutral'},
+      {date:'2026-10-08', spot:1004.80, shfe:25.40, sge:25.65, hv20:20.14, signal:'Neutral'},
+      {date:'2026-10-15', spot:1010.40, shfe:25.15, sge:25.80, hv20:19.86, signal:'Risk alert'},
+      {date:'2026-10-22', spot:1012.10, shfe:24.95, sge:25.25, hv20:19.58, signal:'Neutral'},
+      {date:'2026-10-30', spot:1016.70, shfe:24.25, sge:25.10, hv20:19.25, signal:'Watch buy'},
+      {date:'2026-11-08', spot:1019.30, shfe:24.70, sge:25.55, hv20:19.12, signal:'Risk alert'},
+      {date:'2026-11-16', spot:1022.10, shfe:24.55, sge:25.20, hv20:18.95, signal:'Neutral'},
+      {date:'2026-11-24', spot:1025.40, shfe:24.25, sge:25.05, hv20:18.72, iv_percentile:12.55, signal:'Watch buy'}
+    ];
+    let data = JSON.parse(localStorage.getItem('gold-dashboard-data') || 'null') || sampleData;
+    let currentRange = '3M';
+    let currentChart = 'volatility';
+
+    const $ = (selector) => document.querySelector(selector);
+    const $$ = (selector) => [...document.querySelectorAll(selector)];
+    const showToast = (message) => { const toast = $('#toast'); toast.textContent = message; toast.classList.add('show'); window.clearTimeout(showToast.timer); showToast.timer = window.setTimeout(() => toast.classList.remove('show'), 2600); };
+    const formatUpdatedAt = (value) => { if (!value) return 'Embedded snapshot'; const date = new Date(value); return Number.isNaN(date.getTime()) ? 'Unknown timestamp' : date.toLocaleString('zh-CN', {month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'}); };
+    const updateDataHealth = (payload = {}) => {
+      const latest = data[data.length - 1];
+      const imported = Boolean(payload.imported || localStorage.getItem('gold-dashboard-data'));
+      const generatedAt = payload.generated_at || null;
+      const ageHours = generatedAt ? (Date.now() - new Date(generatedAt).getTime()) / 36e5 : 0;
+      const stale = Boolean(generatedAt && ageHours > 36);
+      const status = imported ? 'Browser snapshot' : stale ? 'Stale auto data' : generatedAt ? 'Auto update loaded' : 'Sample data';
+      const dotClass = imported || !generatedAt ? '' : stale ? 'error' : 'live';
+      $('#data-health-pill').textContent = status;
+      $('#data-status-dot').className = `status-dot ${dotClass}`;
+      const tableHealthPill = $('#data-health-pill-table');
+      if (tableHealthPill) { tableHealthPill.textContent = status; tableHealthPill.className = `pill ${stale ? 'red' : imported ? 'gold' : generatedAt ? 'green' : 'gold'}`; }
+      $('#data-latest-date').textContent = latest?.date || 'No observation';
+      $('#data-refresh-time').textContent = imported ? 'Imported in browser' : formatUpdatedAt(generatedAt);
+      $('#data-source').textContent = `${payload.source || (imported ? 'Local CSV' : generatedAt ? 'Automated feed' : 'Local sample')} · ${data.length} rows`;
+      $('#data-next-run').textContent = generatedAt && !stale ? 'Weekdays 16:30' : 'Configure GitHub Actions';
+    };
+    const rangeData = () => {
+      if (currentRange === '1M') return data.slice(-5);
+      if (currentRange === '3M') return data.slice(-9);
+      if (currentRange === '1Y') return data;
+      return data;
+    };
+    const formatSigned = (value, suffix = '') => `${value >= 0 ? '+' : '−'}${Math.abs(value).toFixed(2)}${suffix}`;
+    const updateKpis = () => {
+      const latest = data[data.length - 1];
+      const previous5 = data[Math.max(0, data.length - 6)] || latest;
+      const previousDay = data[Math.max(0, data.length - 2)] || latest;
+      $('#kpi-shfe-iv').textContent = `${latest.shfe.toFixed(2)}%`;
+      if (Number.isFinite(Number(latest.iv_percentile))) $('#kpi-percentile').textContent = Number(latest.iv_percentile).toFixed(2);
+      $('#kpi-sge-iv').textContent = `${latest.sge.toFixed(2)}%`;
+      $('#kpi-hv20').textContent = `${latest.hv20.toFixed(2)}%`;
+      $('#kpi-spot').textContent = latest.spot.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
+      $('#kpi-shfe-change').textContent = formatSigned(latest.shfe - previous5.shfe, 'pp');
+      $('#kpi-sge-change').textContent = formatSigned(latest.sge - previous5.sge, 'pp');
+      $('#kpi-hv-change').textContent = formatSigned(latest.hv20 - previous5.hv20, 'pp');
+      $('#kpi-spot-change').textContent = formatSigned(previousDay.spot ? (latest.spot / previousDay.spot - 1) * 100 : 0, '%');
+      updateSignalPanel();
+    };
+    const updateSignalPanel = () => {
+      const latest = data[data.length - 1];
+      if (!latest) return;
+      const signal = latest.signal || 'Neutral';
+      const tone = signal === 'Risk alert' ? 'red' : signal === 'Watch buy' ? 'green' : signal === 'Reduce' ? 'red' : 'gold';
+      const regime = signal === 'Risk alert' ? 'Risk alert' : signal === 'Reduce' ? 'Reduce' : signal === 'Watch buy' ? 'Observe' : 'Observe';
+      const copy = signal === 'Risk alert' ? 'A rapid IV expansion is active. Preserve optionality and wait for the impulse to cool.' : signal === 'Reduce' ? 'IV is elevated against its recent history while the cross-market impulse is fading.' : signal === 'Watch buy' ? 'SHFE IV is in the lower historical band. Wait for price confirmation before increasing risk.' : 'No threshold is active. Keep tracking the spread and the next confirmed close.';
+      const applyPill = (element, label, className) => { element.textContent = label; element.className = `pill ${className}`; };
+      $('#regime-label').textContent = regime;
+      applyPill($('#regime-pill'), signal === 'Neutral' ? 'Balanced' : signal, tone);
+      $('#regime-copy').textContent = copy;
+      $('#signal-percentile').textContent = `${Number(latest.iv_percentile ?? 50).toFixed(2)} · trailing window`;
+      applyPill($('#signal-percentile-pill'), signal === 'Watch buy' ? 'Watch buy' : 'Monitor', signal === 'Watch buy' ? 'green' : 'gold');
+      const spread = Number(latest.sge_iv) - Number(latest.shfe_iv);
+      $('#signal-term').textContent = `SGE 1M − SHFE 30D: ${spread >= 0 ? '+' : ''}${spread.toFixed(2)}pp`;
+      $('#signal-impulse').textContent = `SGE ${Number(latest.sge_iv_change_5d ?? 0) >= 0 ? '+' : ''}${Number(latest.sge_iv_change_5d ?? 0).toFixed(2)}pp · SHFE ${Number(latest.shfe_iv_change_5d ?? 0) >= 0 ? '+' : ''}${Number(latest.shfe_iv_change_5d ?? 0).toFixed(2)}pp`;
+      applyPill($('#signal-impulse-pill'), signal === 'Risk alert' ? 'Risk alert' : 'Calm', signal === 'Risk alert' ? 'red' : 'gold');
+    };
+    const loadRemoteData = async () => {
+      if (localStorage.getItem('gold-dashboard-data')) return;
+      try {
+        const response = await fetch('../data/latest.json', {cache:'no-store'});
+        if (!response.ok) return;
+        const payload = await response.json();
+        const rows = payload.rows || payload.data;
+        if (!Array.isArray(rows) || !rows.length) return;
+        data = rows.map(row => ({date:row.date, spot:Number(row.spot), shfe:Number(row.shfe_iv ?? row.shfe), sge:Number(row.sge_iv ?? row.sge), hv20:Number(row.hv20), iv_percentile:Number(row.iv_percentile), iv_rank:Number(row.iv_rank), shfe_iv_change_5d:Number(row.shfe_iv_change_5d), sge_iv_change_5d:Number(row.sge_iv_change_5d), signal:row.signal || 'Neutral'})).filter(row => row.date && Number.isFinite(row.spot));
+        updateDataHealth(payload); updateKpis(); renderTable(); renderChart(); showToast('已加载自动更新数据');
+      } catch (error) {
+        console.info('Automatic data file unavailable, using embedded sample.', error);
+      }
+    };
+    const signalClass = (signal) => signal === 'Risk alert' ? 'red' : signal === 'Watch buy' ? 'green' : 'gold';
+    const renderTable = () => {
+      const rows = [...data].reverse().slice(0, 8);
+      $('#data-table').innerHTML = rows.map(row => `<tr><td>${row.date}</td><td>${row.spot.toFixed(2)}</td><td>${row.shfe.toFixed(2)}%</td><td>${row.sge.toFixed(2)}%</td><td>${row.hv20.toFixed(2)}%</td><td><span class="pill ${signalClass(row.signal)}">${row.signal}</span></td></tr>`).join('');
+      $('#data-status').textContent = `${data.length} rows · ${$('#data-health-pill')?.textContent || 'sample data'}`;
+    };
+    const makePoints = (values, width, height, pad, min, max) => values.map((value, index) => { const x = pad.left + (index * (width - pad.left - pad.right) / Math.max(values.length - 1, 1)); const y = pad.top + (max - value) * (height - pad.top - pad.bottom) / (max - min || 1); return [x, y]; });
+    const pathFor = (points) => points.map((point, index) => `${index ? 'L' : 'M'}${point[0].toFixed(1)},${point[1].toFixed(1)}`).join(' ');
+    const renderChart = () => {
+      const rows = rangeData();
+      const width = 760, height = 285, pad = {left: 38, right: 10, top: 14, bottom: 30};
+      let series = currentChart === 'price' ? [{key:'spot', label:'Spot', color:'var(--blue)'}] : currentChart === 'term' ? [{key:'shfe', label:'SHFE 30D', color:'var(--gold)'}, {key:'sge', label:'SGE 1M', color:'var(--teal)'}] : [{key:'shfe', label:'SHFE 30D IV', color:'var(--gold)'}, {key:'sge', label:'SGE 1M IV', color:'var(--teal)'}];
+      const allValues = series.flatMap(seriesItem => rows.map(row => row[seriesItem.key]));
+      const rawMin = Math.min(...allValues), rawMax = Math.max(...allValues), span = Math.max(rawMax - rawMin, 1);
+      const min = currentChart === 'price' ? rawMin - span * .15 : Math.floor((rawMin - span * .15) * 2) / 2;
+      const max = currentChart === 'price' ? rawMax + span * .15 : Math.ceil((rawMax + span * .15) * 2) / 2;
+      const lines = [0,1,2,3,4].map(index => { const y = pad.top + index * (height - pad.top - pad.bottom) / 4; const label = (max - (max - min) * index / 4).toFixed(currentChart === 'price' ? 0 : 1); return `<line class="grid-line" x1="${pad.left}" y1="${y}" x2="${width - pad.right}" y2="${y}"/><text class="axis-label" x="0" y="${y + 3}">${label}${currentChart === 'price' ? '' : '%'}</text>`; }).join('');
+      const xLabels = rows.map((row, index) => { if (index !== 0 && index !== rows.length - 1 && index % Math.ceil(rows.length / 4) !== 0) return ''; const x = pad.left + index * (width - pad.left - pad.right) / Math.max(rows.length - 1, 1); return `<text class="axis-label" x="${x - 17}" y="${height - 6}">${row.date.slice(5)}</text>`; }).join('');
+      const drawings = series.map(seriesItem => { const points = makePoints(rows.map(row => row[seriesItem.key]), width, height, pad, min, max); const path = pathFor(points); const area = `${path} L ${points[points.length - 1][0]},${height-pad.bottom} L ${points[0][0]},${height-pad.bottom} Z`; const dots = points.map(point => `<circle class="chart-dot" cx="${point[0]}" cy="${point[1]}" r="3.5" fill="${seriesItem.color}"/>`).join(''); return `<path class="chart-area" d="${area}" fill="${seriesItem.color}"/><path class="chart-line" d="${path}" stroke="${seriesItem.color}"/>${dots}`; }).join('');
+      $('#chart-wrap').innerHTML = `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="${currentChart} trend chart">${lines}${drawings}${xLabels}</svg>`;
+      $('#legend').innerHTML = series.map(seriesItem => `<span><i style="background:${seriesItem.color}"></i>${seriesItem.label}</span>`).join('');
+    };
+    $$('.nav button').forEach(button => button.addEventListener('click', () => { $$('.nav button').forEach(item => { item.classList.remove('active'); item.removeAttribute('aria-current'); }); button.classList.add('active'); button.setAttribute('aria-current', 'page'); const section = button.dataset.section; const target = section === 'overview' ? $('.topbar') : section === 'volatility' ? $('#volatility-card') : section === 'signals' ? $('#signals-card') : $('#data-card'); target.scrollIntoView({behavior:'smooth', block:'start'}); }));
+    $$('.tabs button').forEach(button => button.addEventListener('click', () => { $$('.tabs button').forEach(item => { item.classList.remove('active'); item.setAttribute('aria-selected', 'false'); }); button.classList.add('active'); button.setAttribute('aria-selected', 'true'); currentChart = button.dataset.chart; renderChart(); }));
+    $$('.ranges button').forEach(button => button.addEventListener('click', () => { $$('.ranges button').forEach(item => { item.classList.remove('active'); item.setAttribute('aria-pressed', 'false'); }); button.classList.add('active'); button.setAttribute('aria-pressed', 'true'); currentRange = button.dataset.range; renderChart(); }));
+    $('#csv-input').addEventListener('change', async (event) => { const file = event.target.files[0]; if (!file) return; const text = await file.text(); const lines = text.trim().split(/\r?\n/).filter(Boolean); if (lines.length < 2) return showToast('CSV 至少需要一行数据'); const headers = lines.shift().split(',').map(item => item.trim().toLowerCase()); const parsed = lines.map(line => { const values = line.split(',').map(item => item.trim()); const row = Object.fromEntries(headers.map((header, index) => [header, values[index]])); return {date: row.date, spot: Number(row.spot), shfe: Number(row.shfe_iv ?? row.shfe), sge: Number(row.sge_iv ?? row.sge), hv20: Number(row.hv20), iv_percentile: Number(row.iv_percentile), iv_rank: Number(row.iv_rank), shfe_iv_change_5d: Number(row.shfe_iv_change_5d), sge_iv_change_5d: Number(row.sge_iv_change_5d), signal: row.signal || 'Neutral'}; }).filter(row => row.date && Number.isFinite(row.spot) && Number.isFinite(row.shfe) && Number.isFinite(row.sge) && Number.isFinite(row.hv20)); if (!parsed.length) return showToast('未识别到有效列，请检查 CSV 表头'); data = parsed.sort((a,b) => a.date.localeCompare(b.date)); localStorage.setItem('gold-dashboard-data', JSON.stringify(data)); updateDataHealth({imported:true, source:file.name}); updateKpis(); renderTable(); renderChart(); showToast(`已导入 ${data.length} 条数据`); });
+    $('#export-btn').addEventListener('click', () => { const csv = ['date,spot,shfe_iv,sge_iv,hv20,signal', ...data.map(row => [row.date,row.spot,row.shfe,row.sge,row.hv20,row.signal].join(','))].join('\n'); const blob = new Blob([csv], {type:'text/csv;charset=utf-8'}); const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = 'gold_iv_snapshot.csv'; link.click(); URL.revokeObjectURL(link.href); showToast('已导出当前数据快照'); });
+    updateDataHealth(); updateKpis(); renderTable(); renderChart(); loadRemoteData();
+  </script>
+</body>
+</html>
