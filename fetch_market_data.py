@@ -13,7 +13,7 @@ import pandas as pd
 import requests
 
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parent
 OUTPUT = ROOT / "data" / "incoming.csv"
 SGE_IV_URL = os.getenv("SGE_IV_URL", "https://www.sge.com.cn/h5_sjzx/goldoptionsqxcx")
 
@@ -31,7 +31,11 @@ def as_number(series: pd.Series) -> pd.Series:
 
 
 def fetch_shfe(date: str) -> tuple[float, float]:
-    daily = ak.get_shfe_daily(date=date)
+    # AKShare 1.20.31 renamed get_shfe_daily to futures_daily_shfe.
+    daily_fetcher = getattr(ak, "futures_daily_shfe", None) or getattr(ak, "get_shfe_daily", None)
+    if daily_fetcher is None:
+        raise RuntimeError("Installed AKShare does not provide a SHFE daily-data interface")
+    daily = daily_fetcher(date=date)
     contract_column = find_column(daily, ("合约代码", "合约", "contract"))
     settle_column = find_column(daily, ("结算价", "settle"))
     volume_column = find_column(daily, ("成交量", "volume"))
