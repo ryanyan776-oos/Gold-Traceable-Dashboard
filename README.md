@@ -41,9 +41,9 @@ date,spot,shfe_iv,sge_iv,hv20,signal
 
 仓库已包含 GitHub Actions 工作流 [daily_update.yml](.github/workflows/daily_update.yml)。它会在每个工作日北京时间 16:30 运行，也可以从 Actions 页面手动触发。
 
-工作流读取仓库变量 `GOLD_DATA_URL`。该地址需要返回 CSV 或 JSON，字段至少包括 `date`、`spot`、`shfe_iv` 和 `sge_iv`。可选字段包括 `hv20`。规范化示例见 [sample_gold_iv.csv](data/sample_gold_iv.csv)。
+工作流会安装 AKShare，从 SHFE 的日行情与黄金期权隐含波动率接口拉取数据，再从上金所官方询价期权曲线页面读取 1M ATMF IV。当前不需要额外填写 `GOLD_DATA_URL`。SGE 页面地址可通过 `SGE_IV_URL` 覆盖。规范化输入会写入 [incoming.csv](data/incoming.csv)。
 
-在 GitHub 仓库的 Settings → Secrets and variables → Actions → Variables 中新增 `GOLD_DATA_URL` 后，工作流会自动计算 `HV20`、IV percentile、IV rank、5 日波动率变化和信号字段，并提交 `data/gold_iv_history.csv` 与 `data/latest.json`。
+SHFE 数据入口由 AKShare 的 `get_shfe_daily` 与 `option_vol_shfe` 适配。SGE 数据入口使用 [SGE IV curve query](https://www.sge.com.cn/h5_sjzx/goldoptionsqxcx)。工作流随后会计算 `HV20`、IV percentile、IV rank、5 日波动率变化和信号字段，并提交 `data/gold_iv_history.csv` 与 `data/latest.json`。
 
 信号规则当前为：
 
