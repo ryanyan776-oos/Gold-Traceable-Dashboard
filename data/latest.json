@@ -1,15 +1,15 @@
 {
-  "generated_at": "2026-12-23T15:56:11.451233+00:00",
+  "generated_at": "2026-12-24T15:50:11.509641+00:00",
   "source": "data/incoming.csv",
   "latest": {
-    "date": "2026-12-23",
-    "spot": 779.263673,
-    "shfe_iv": 28.260304,
+    "date": "2026-12-24",
+    "spot": 780.941305,
+    "shfe_iv": 26.272134,
     "sge_iv": 25.05,
-    "hv20": 100.1,
-    "iv_percentile": 60.0,
-    "iv_rank": 38.76,
-    "shfe_iv_change_5d": -1.51,
+    "hv20": 100.09,
+    "iv_percentile": 38.46,
+    "iv_rank": 19.55,
+    "shfe_iv_change_5d": -3.32,
     "sge_iv_change_5d": 0.0,
     "signal": "Neutral"
   },
@@ -311,6 +311,18 @@
       "iv_percentile": 60.0,
       "iv_rank": 38.76,
       "shfe_iv_change_5d": -1.51,
+      "sge_iv_change_5d": 0.0,
+      "signal": "Neutral"
+    },
+    {
+      "date": "2026-12-24",
+      "spot": 780.941305,
+      "shfe_iv": 26.272134,
+      "sge_iv": 25.05,
+      "hv20": 100.09,
+      "iv_percentile": 38.46,
+      "iv_rank": 19.55,
+      "shfe_iv_change_5d": -3.32,
       "sge_iv_change_5d": 0.0,
       "signal": "Neutral"
     }
