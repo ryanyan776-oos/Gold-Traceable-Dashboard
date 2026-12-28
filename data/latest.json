@@ -1,17 +1,17 @@
 {
-  "generated_at": "2026-12-25T15:54:42.426742+00:00",
+  "generated_at": "2026-12-28T19:19:30.824536+00:00",
   "source": "data/incoming.csv",
   "latest": {
-    "date": "2026-12-25",
-    "spot": 784.268676,
-    "shfe_iv": 18.950052,
+    "date": "2026-12-28",
+    "spot": 781.155558,
+    "shfe_iv": 25.169644,
     "sge_iv": 25.05,
     "hv20": 100.09,
-    "iv_percentile": 3.7,
-    "iv_rank": 0.0,
-    "shfe_iv_change_5d": -8.21,
+    "iv_percentile": 28.57,
+    "iv_rank": 39.75,
+    "shfe_iv_change_5d": -3.62,
     "sge_iv_change_5d": 0.0,
-    "signal": "Watch buy"
+    "signal": "Neutral"
   },
   "rows": [
     {
@@ -337,6 +337,18 @@
       "shfe_iv_change_5d": -8.21,
       "sge_iv_change_5d": 0.0,
       "signal": "Watch buy"
+    },
+    {
+      "date": "2026-12-28",
+      "spot": 781.155558,
+      "shfe_iv": 25.169644,
+      "sge_iv": 25.05,
+      "hv20": 100.09,
+      "iv_percentile": 28.57,
+      "iv_rank": 39.75,
+      "shfe_iv_change_5d": -3.62,
+      "sge_iv_change_5d": 0.0,
+      "signal": "Neutral"
     }
   ]
 }
