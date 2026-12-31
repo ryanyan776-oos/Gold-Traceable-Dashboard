@@ -1,0 +1,30 @@
+[
+  {
+    "run_at": "2026-12-31T12:04:05.959098+00:00",
+    "status": "success",
+    "fetched_rows": 241,
+    "added_rows": 0,
+    "total_rows": 241,
+    "missing_iv_count": 0,
+    "anomaly_count": 4,
+    "latest_date": "2026-10-30",
+    "latest_signal": "Watch buy",
+    "duration_s": 1.32,
+    "warnings": [],
+    "run_url": null
+  },
+  {
+    "run_at": "2026-12-31T11:59:55.210995+00:00",
+    "status": "success",
+    "fetched_rows": 241,
+    "added_rows": 241,
+    "total_rows": 241,
+    "missing_iv_count": 0,
+    "anomaly_count": 4,
+    "latest_date": "2026-10-30",
+    "latest_signal": "Watch buy",
+    "duration_s": 1.32,
+    "warnings": [],
+    "run_url": null
+  }
+]

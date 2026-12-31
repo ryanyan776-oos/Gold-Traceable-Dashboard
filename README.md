@@ -1,55 +1,69 @@
-# Gold Traceable Dashboard
+# Gold Traceable Dashboard · 黄金隐含波动率可追溯监控台
 
-黄金隐含波动率监控与交易研究 Dashboard 的第一版本地实现。
+面向黄金期权与现货/期货研究的日频波动率可追溯监控台，完整对接**上期所（SHFE）**与**上金所（SGE）**官方公开数据接口，每日自动抓取、校验、计算指标并发布至 GitHub Pages。
 
-## 当前功能
+- 线上看板：`https://ryanyan776-oos.github.io/Gold-Traceable-Dashboard/dashboard/`
+- 自动化任务：[`.github/workflows/daily_update.yml`](.github/workflows/daily_update.yml)
 
-- SHFE 30D IV、SGE 1M IV、HV20、现货参考价和 IV percentile 指标卡
-- 波动率、价格和期限结构趋势图
-- 观察、买入观察和风险预警信号面板
-- 最近观测数据表
-- CSV 导入并保存到当前浏览器
-- 导出当前数据快照
-- 数据健康状态栏，显示数据状态、最新观测、刷新时间、来源和下一次运行时间
-- 信号规则说明和随数据更新的指标变化
-- 响应式布局，支持桌面和移动端
+---
 
-## 打开方式
+## 核心功能
 
-直接打开 [dashboard/index.html](dashboard/index.html)。
+### 1. 数据可信度与质量校验
+- 顶部固定**数据健康状态栏**：明确区分实盘自动更新、数据延迟、浏览器 CSV 导入与示例快照模式，展示最新观测日、刷新时间、来源与下次调度时间。
+- **数据质量校验模块**：实时统计 SHFE / SGE 有效交易日数、两市场日期差、缺失 IV 数、重复记录数、异常跳变标记与超长日期缺口，并明确区分**原始采集字段**与**程序派生字段**。
+- **零插值原则**：任一市场缺失时保留空值并显式标记 `缺失字段`，不静默沿用前值伪造平稳曲线。
 
-也可以在仓库根目录运行一个静态文件服务器。
+### 2. 核心指标与多维交互图表
+- **5 张高密度核心指标卡**：`SHFE 30D IV`、`IV Percentile / IV Rank`（含 `0-20 低波 / 20-80 中性 / 80-100 高波` 区间条）、`SGE 1M IV`（含跨市场价差）、`HV20`（含 `IV − HV20` 波动率风险溢价）、`黄金参考价`（含主力合约及均线状态），并展示 `1D / 5D / 20D` 变化。
+- **波动率与信号主图**：支持 `1M / 3M / 6M / 1Y / 全部` 切换、单条曲线显隐、20%/80% 经验分位阈值参考线、信号事件打点（`Watch buy` / `Risk alert` / `Reduce`）、鼠标悬停十字线与悬浮详情，支持一键下载高清 **PNG** 与区间 **CSV**。
+- **黄金价格与均线图**：叠加 `MA20`、`MA60` 与信号发生日标记，直观复盘历史信号有效性。
+- **期限结构与偏度模块**：
+  - **SGE 期限结构**：`1W / 1M / 3M / 6M / 1Y` ATMF 曲线，叠加 5 日前、20 日前历史对比，自动判定 `Contango` / `Backwardation` / `Flat`。
+  - **SGE 偏度微笑**：`10D Put / 25D Put / ATMF / 25D Call / 10D Call` 波动率微笑曲线与 `25D Risk Reversal`、`25D Butterfly`。
+  - **SHFE 合约曲线**：展示上期所黄金期权各挂牌到期合约官方 `sigma`、剩余天数（DTE）与持仓量。
 
-```bash
-python3 -m http.server 8000
-```
+### 3. 可解释交易信号与后续收益追踪
+- **决策信号卡**：明确展示当前信号、强度（高/中/低）、建议观察周期、触发规则及具体数值依据。
+- **历史波段回测验证**：按独立信号波段统计 `Watch buy`、`Risk alert`、`Reduce` 触发后的 **20 日 / 60 日平均收益与正收益胜率**，并列出最近 5 次同类信号表现。
 
-然后访问 `http://localhost:8000/dashboard/`。
+### 4. 可筛选观测明细与运行中心
+- 支持按日期区间、来源完整性、信号类型、异常跳变、缺失值筛选，点击任意行可展开完整原始字段与触发原因，并支持导出当前筛选结果 CSV。
+- 内置 **Run History** 自动化运行中心，展示每次调度状态、拉取/新增行数、缺失与异常数、耗时及 GitHub Actions 日志链接。
 
-## CSV 格式
+---
 
-CSV 需要包含以下列。
+## 数据来源与口径说明
 
-```text
-date,spot,shfe_iv,sge_iv,hv20,signal
-2026-11-24,1025.40,24.25,25.05,18.72,Watch buy
-```
+| 数据源 | 官方接口 | 口径与处理方式 |
+| --- | --- | --- |
+| **SHFE 黄金期货** | `https://www.shfe.com.cn/data/tradedata/future/dailydata/kxYYYYMMDD.dat` | 筛选 `au` 交割月合约（剔除小计行），按成交量加权结算价计算 `spot`，同时记录主力合约 `spot_contract`。 |
+| **SHFE 黄金期权 IV** | `https://www.shfe.com.cn/data/tradedata/option/dailydata/kxYYYYMMDD.dat` | 读取官方 `o_cursigma`，剔除到期日不足 7 天或零持仓临期合约，通过总方差（$\sigma^2 T$）线性插值计算 **30D 恒定期限 IV**，消除到期日异动与换月跳变。 |
+| **SGE 询价期权曲线** | `POST https://www.sge.com.cn/sjzx/goldForwardData`（历史回补支持 `/graph/downloadExcelGoldForwards`） | 读取 `OAu99.99` 完整 `1W / 1M / 3M / 6M / 1Y` ATMF 与 `25D/10D Call & Put` 偏度表；其中 `1M ATMF` 作为 `sge_iv`。 |
 
-当前内置数据是用于验证交互和版式的示例快照。接入真实 SHFE 与 SGE 数据采集任务后，应替换为经过来源核验的日频数据。
-
-## 每日自动更新
-
-仓库已包含 GitHub Actions 工作流 [daily_update.yml](.github/workflows/daily_update.yml)。它会在每个工作日北京时间 16:30 运行，也可以从 Actions 页面手动触发。
-
-工作流会安装 AKShare，从 SHFE 的日行情与黄金期权隐含波动率接口拉取数据，再从上金所官方询价期权曲线页面读取 1M ATMF IV。当前不需要额外填写 `GOLD_DATA_URL`。SGE 页面地址可通过 `SGE_IV_URL` 覆盖。规范化输入会写入 [incoming.csv](data/incoming.csv)。
-
-SHFE 数据入口由 AKShare 的 `get_shfe_daily` 与 `option_vol_shfe` 适配。SGE 数据入口使用 [SGE IV curve query](https://www.sge.com.cn/h5_sjzx/goldoptionsqxcx)。工作流随后会计算 `HV20`、IV percentile、IV rank、5 日波动率变化和信号字段，并提交 `data/gold_iv_history.csv` 与 `data/latest.json`。
-
-信号规则当前为：
-
-- `Risk alert`：任一 5 日 IV 上升达到 3 个百分点
-- `Watch buy`：SHFE IV percentile 不高于 20
-- `Reduce`：SHFE IV percentile 不低于 80，且 SGE IV 5 日下降达到 2 个百分点
+### 信号规则（研究参考）
+- `Risk alert`：SHFE 或 SGE 任一市场 5 日 IV 扩张 $\ge +3.0\text{pp}$
+- `Watch buy`：未触发预警且 SHFE 30D IV 252 日分位 $\le 20\%$
+- `Reduce`：SHFE 30D IV 252 日分位 $\ge 80\%$ 且 SGE 5 日 IV 变化 $\le -2.0\text{pp}$
 - `Neutral`：其余情况
 
-这是研究规则，不能替代交易执行或风险管理。官方数据入口可从 [SHFE Daily Data](https://www.shfe.com.cn/eng/reports/StatisticalData/) 和 [SGE IV curve query](https://www.sge.com.cn/sjzx/goldoptionsqxcx) 核验。
+> 注：以上规则仅用于波动率结构研究，不构成投资建议或交易执行指令。
+
+---
+
+## 本地运行与手动回补
+
+```bash
+# 1. 安装依赖
+pip install -r requirements.txt
+
+# 2. 拉取最近缺失交易日至今日数据（支持 --start / --end 回补）
+python3 src/fetch_market_data.py
+
+# 3. 重算指标、信号与数据质量报告
+python3 src/update.py --input data/incoming.json
+
+# 4. 本地预览看板
+python3 -m http.server 8000
+# 浏览器打开 http://localhost:8000/dashboard/
+```
