@@ -34,6 +34,11 @@ import requests
 import urllib3
 from bs4 import BeautifulSoup
 
+try:
+    from market_calendar import is_market_closed, market_status_for_date
+except ImportError:  # imported as src.fetch_market_data from the repo root
+    from src.market_calendar import is_market_closed, market_status_for_date
+
 ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = ROOT / "data"
 HISTORY_PATH = DATA_DIR / "gold_iv_history.csv"
@@ -757,9 +762,12 @@ def main() -> int:
     else:
         sqlite_max = None
 
+    # Market-closed dates are not fetched and never get a fabricated row;
+    # the last valid data is retained downstream instead.
     remaining_days = [
         d for d in weekdays_between(start_dt, end_dt)
-        if d.isoformat() not in shfe_by_date and (sqlite_max is None or d.isoformat() > sqlite_max)
+        if not is_market_closed(d)
+        and d.isoformat() not in shfe_by_date and (sqlite_max is None or d.isoformat() > sqlite_max)
     ]
     if remaining_days:
         print(f"Fetching SHFE official data for {len(remaining_days)} weekdays ({remaining_days[0]}..{remaining_days[-1]})...", flush=True)
@@ -792,6 +800,8 @@ def main() -> int:
     sge_curves_by_date: dict[str, list[dict[str, Any]]] = {}
 
     for dt_str in all_dates:
+        if is_market_closed(dt_str):
+            continue
         shfe = shfe_by_date.get(dt_str) or {}
         sge = sge_by_date.get(dt_str) or {}
         # Only emit a row if we have at least SHFE spot/IV (the primary trading-day anchor)
@@ -812,6 +822,7 @@ def main() -> int:
             "sge_1m_rr25": sge.get("sge_1m_rr25"),
             "sge_1m_bf25": sge.get("sge_1m_bf25"),
             "data_source": source_label,
+            "market_note": market_status_for_date(dt_str)["note"],
         }
         rows.append(row)
         if sge.get("sge_curve"):
@@ -820,10 +831,46 @@ def main() -> int:
         if shfe.get("shfe_term_structure"):
             latest_shfe_curve = {"date": dt_str, "points": shfe["shfe_term_structure"]}
 
+    end_status = market_status_for_date(end_dt)
     if not rows:
-        # On a market holiday, exit cleanly with 0 rows instead of breaking CI
-        print(f"No trading-day SHFE data found in {start_dt}..{end_dt} (likely holiday/weekend).", file=sys.stderr)
-        return 0
+        if end_status["status"] == "market_closed" or end_dt.weekday() >= 5:
+            # Market closed (or weekend): publish an explicit empty payload so
+            # the update step retains the last valid data and labels the day
+            # as 休市 instead of reporting a failure.
+            args.output_csv.parent.mkdir(parents=True, exist_ok=True)
+            csv_fields = [
+                "date", "spot", "spot_contract", "shfe_iv", "sge_iv",
+                "sge_1w", "sge_3m", "sge_6m", "sge_1y", "sge_1m_rr25", "sge_1m_bf25",
+                "data_source", "market_note",
+            ]
+            with args.output_csv.open("w", newline="", encoding="utf-8") as handle:
+                writer = csv.DictWriter(handle, fieldnames=csv_fields)
+                writer.writeheader()
+            payload = {
+                "fetched_at": datetime.now(SHANGHAI_TZ).isoformat(),
+                "range": {"start": start_dt.isoformat(), "end": end_dt.isoformat()},
+                "duration_s": round(time.monotonic() - t0, 2),
+                "shfe_days_fetched": len(shfe_by_date),
+                "sge_days_fetched": len(sge_by_date),
+                "warnings": warnings,
+                "market_status": end_status,
+                "rows": [],
+                "term_structure": {
+                    "sge_latest": None,
+                    "sge_comparisons": {},
+                    "shfe_latest": None,
+                },
+            }
+            args.output_json.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            print(f"{end_status['note'] or 'Weekend.'} No new rows; last valid data will be retained.")
+            return 0
+        # A normal trading day with no data is a real update failure.
+        print(
+            f"No trading-day SHFE data found in {start_dt}..{end_dt}; "
+            f"{end_dt} is a normal trading day, so this is reported as a failure.",
+            file=sys.stderr,
+        )
+        return 1
 
     # Pick comparison SGE curves (approx 5 and 20 trading days prior) for term-structure shift view
     curve_dates = sorted(sge_curves_by_date)
@@ -838,7 +885,8 @@ def main() -> int:
     args.output_csv.parent.mkdir(parents=True, exist_ok=True)
     csv_fields = [
         "date", "spot", "spot_contract", "shfe_iv", "sge_iv",
-        "sge_1w", "sge_3m", "sge_6m", "sge_1y", "sge_1m_rr25", "sge_1m_bf25", "data_source",
+        "sge_1w", "sge_3m", "sge_6m", "sge_1y", "sge_1m_rr25", "sge_1m_bf25",
+        "data_source", "market_note",
     ]
     with args.output_csv.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, fieldnames=csv_fields)
@@ -853,6 +901,7 @@ def main() -> int:
         "shfe_days_fetched": len(shfe_by_date),
         "sge_days_fetched": len(sge_by_date),
         "warnings": warnings,
+        "market_status": end_status,
         "rows": rows,
         "term_structure": {
             "sge_latest": latest_sge_curve,

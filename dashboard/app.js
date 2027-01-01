@@ -204,8 +204,12 @@
     const latest = rows[rows.length - 1];
     const generatedAt = state.payload?.generated_at || null;
     const ageHours = generatedAt ? (Date.now() - new Date(generatedAt).getTime()) / 36e5 : null;
-    const stale = state.mode === 'live' && ageHours !== null && ageHours > 72; // allow weekend window
     const warnings = state.payload?.quality?.warnings || [];
+    const marketStatus = state.payload?.market_status || null;
+    const marketClosed = marketStatus?.status === 'market_closed';
+    const noAfternoonAuction = marketStatus?.status === 'no_afternoon_auction';
+    // A market-closed day retains the last valid data; it is not stale data.
+    const stale = state.mode === 'live' && !marketClosed && ageHours !== null && ageHours > 72; // allow weekend window
 
     $('#top-eyebrow').textContent = `每日研究简报 · 最新交易日 ${latest?.date || '—'} · 共 ${rows.length} 个交易日`;
 
@@ -226,10 +230,18 @@
         pill.textContent = `数据延迟 (${Math.round(ageHours)}h)`;
         banner.classList.add('show', 'error');
         bannerText.textContent = `⚠ 检测到自动更新数据距今已超过 ${Math.round(ageHours)} 小时，请检查 GitHub Actions 调度日志或确认是否为节假日休市。`;
+      } else if (marketClosed) {
+        dot.className = 'status-dot live';
+        pill.textContent = '休市（保留上一有效数据）';
+        banner.classList.add('show');
+        bannerText.textContent = `ℹ ${marketStatus.date} 休市，当前显示上一有效交易日 ${marketStatus.last_valid_date || latest?.date || '—'} 的数据。`;
       } else {
         dot.className = 'status-dot live';
         pill.textContent = '实盘自动更新正常';
-        if (warnings.length) {
+        if (noAfternoonAuction) {
+          banner.classList.add('show');
+          bannerText.textContent = `ℹ ${marketStatus.date} 无下午拍卖。`;
+        } else if (warnings.length) {
           banner.classList.add('show');
           bannerText.textContent = `ℹ 数据源运行提示：${warnings[0]}`;
         }
@@ -1085,9 +1097,9 @@
       return;
     }
     tbody.innerHTML = runs.map((run) => {
-      const tone = run.status === 'success' ? 'green' : run.status === 'warning' ? 'gold' : 'red';
-      const label = run.status === 'success' ? '成功' : run.status === 'warning' ? '成功（含提示）' : '失败';
-      const note = run.error || (run.warnings && run.warnings.length ? run.warnings[0] : '全部校验通过');
+      const tone = run.status === 'success' || run.status === 'market_closed' ? 'green' : run.status === 'warning' ? 'gold' : 'red';
+      const label = run.status === 'success' ? '成功' : run.status === 'market_closed' ? '休市' : run.status === 'warning' ? '成功（含提示）' : '失败';
+      const note = run.error || run.market_status?.note || (run.warnings && run.warnings.length ? run.warnings[0] : '全部校验通过');
       const link = run.run_url ? `<a href="${esc(run.run_url)}" target="_blank" rel="noopener noreferrer" style="color:var(--gold-soft);margin-left:8px">Actions 日志 ↗</a>` : '';
       return `
         <tr>

@@ -15,6 +15,11 @@ from pathlib import Path
 from typing import Any
 from urllib.request import Request, urlopen
 
+try:
+    from market_calendar import is_market_closed, market_status_for_date
+except ImportError:  # imported as src.update from the repo root
+    from src.market_calendar import is_market_closed, market_status_for_date
+
 ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = ROOT / "data"
 HISTORY_PATH = DATA_DIR / "gold_iv_history.csv"
@@ -57,6 +62,7 @@ FIELDS = [
     "quality_status",
     "anomaly_flags",
     "missing_fields",
+    "market_note",
 ]
 
 RAW_FIELDS = (
@@ -71,6 +77,7 @@ RAW_FIELDS = (
     "sge_1m_rr25",
     "sge_1m_bf25",
     "data_source",
+    "market_note",
 )
 
 
@@ -155,6 +162,8 @@ def normalize(rows: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], int]:
                 pick_val(raw, "data_source", "source")
                 or ("SHFE+SGE Official" if sge_iv is not None and shfe_iv is not None else "SHFE Official (SGE Missing)")
             ),
+            # Explicit calendar marking, e.g. 无下午拍卖 on 2026-12-24 / 2026-12-31.
+            "market_note": str(pick_val(raw, "market_note") or market_status_for_date(row_date)["note"]),
         }
         normalized[row_date] = row
     return [normalized[k] for k in sorted(normalized)], duplicate_count
@@ -496,6 +505,13 @@ def main() -> int:
         incoming, dup_in = normalize(raw_rows)
         warnings = list(meta.get("warnings") or [])
 
+        # The fetch payload states which day this run is for; manual imports
+        # without that metadata keep the previous behaviour.
+        as_of = str((meta.get("range") or {}).get("end") or (meta.get("market_status") or {}).get("date") or "")[:10]
+        market_status = market_status_for_date(as_of) if as_of else None
+        # Never fabricate or accept an observation dated on a market-closed day.
+        incoming = [r for r in incoming if not is_market_closed(r["date"])]
+
         if args.replace_history:
             existing: list[dict[str, Any]] = []
             dup_ex = 0
@@ -513,6 +529,13 @@ def main() -> int:
 
         if not merged:
             raise ValueError("No valid gold observations available after merge.")
+
+        if market_status and market_status["status"] != "market_closed":
+            as_of_date = date.fromisoformat(as_of)
+            if as_of_date.weekday() < 5 and as_of not in merged:
+                # A normal trading day (including 无下午拍卖 days) with no data
+                # for that day is a real update failure, not a closure.
+                raise ValueError(f"No data for normal trading day {as_of}; update reported as failed.")
 
         rows = calculate([merged[k] for k in sorted(merged)])
         quality = build_quality_summary(rows, dup_in + dup_ex, warnings)
@@ -554,7 +577,14 @@ def main() -> int:
 
         run_entry = {
             "run_at": now_iso,
-            "status": "warning" if warnings else "success",
+            "status": (
+                "market_closed"
+                if market_status and market_status["status"] == "market_closed"
+                else "warning" if warnings else "success"
+            ),
+            "market_status": (
+                {**market_status, "last_valid_date": rows[-1]["date"]} if market_status else None
+            ),
             "fetched_rows": len(incoming),
             "added_rows": added_count,
             "total_rows": len(rows),
@@ -573,6 +603,7 @@ def main() -> int:
             "generated_at": now_iso,
             "source": "SHFE & SGE Official Daily Feeds",
             "latest": rows[-1],
+            "market_status": run_entry["market_status"],
             "quality": quality,
             "term_structure": term_structure,
             "signal_stats": signal_stats,
@@ -580,6 +611,8 @@ def main() -> int:
             "rows": rows,
         }
         LATEST_PATH.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        if market_status and market_status["note"]:
+            print(market_status["note"] + f" Latest valid date: {rows[-1]['date']}.")
         print(
             f"Updated {len(rows)} rows ({rows[0]['date']}..{rows[-1]['date']}). "
             f"Added={added_count}, MissingIV={quality['missing_iv_count']}, Anomalies={quality['anomaly_jump_count']}, "
