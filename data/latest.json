@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-31T16:38:40.710316+00:00",
+  "generated_at": "2027-01-01T16:52:11.530618+00:00",
   "source": "SHFE & SGE Official Daily Feeds",
   "latest": {
     "date": "2026-12-31",
@@ -383,7 +383,7 @@
   },
   "run_history": [
     {
-      "run_at": "2026-12-31T16:38:40.710316+00:00",
+      "run_at": "2027-01-01T16:52:11.530618+00:00",
       "status": "success",
       "fetched_rows": 3,
       "added_rows": 0,
@@ -392,9 +392,9 @@
       "anomaly_count": 4,
       "latest_date": "2026-12-31",
       "latest_signal": "Neutral",
-      "duration_s": 4.26,
+      "duration_s": 12.54,
       "warnings": [],
-      "run_url": "https://github.com/ryanyan776-oos/Gold-Traceable-Dashboard/actions/runs/53001113328"
+      "run_url": "https://github.com/ryanyan776-oos/Gold-Traceable-Dashboard/actions/runs/53168829720"
     },
     {
       "run_at": "2026-12-31T12:04:05.959098+00:00",
